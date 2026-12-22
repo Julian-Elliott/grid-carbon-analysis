@@ -52,7 +52,7 @@ Stage 3: Regional Carbon Processing (Notebook 03)
 Stage 4: Data Integration & Imputation (Notebook 04)
 ├── Join and Temporal alignment of datasets  
 ├── KNN machine learning imputation of 2.2% missing values 
-├── Validating Quality for imputed values (91.9% accuracy)
+├── Comparing the average of filled values with the average of known ones (91.9% score)
 └── Output: combined_generation_carbon_intensity.csv + data dictionary + descriptive statistics + dataset coverage timeline chart
 
 Stage 5: Exploratory Analysis (Notebook 05)
@@ -86,7 +86,7 @@ Stage 7: Dashboard Preparation (Notebook 07)
 **Data Documentation**
 - `data_dictionary/`: Column definitions and data source mappings
 - `descriptive_statistics/`: Statistical summaries for quality assurance
-- Quality flags indicating original vs imputed data
+- Filled half-hours aren't flagged: they're the ones in the combined file that `regional_carbon_intensity.csv` doesn't have
 
 **Analytical Outputs**
 - `results/figures/`: Statistical visualisations proving key relationships
@@ -129,7 +129,7 @@ I asked three key scientific questions and tested them with between **7 and 15 y
 3. **"Are patterns consistent across seasons?"** VALIDATED: 89% correlation between seasons means reliable guidance
 
 **Advanced Data Science**
-- **Machine Learning**: Used K-Nearest Neighbours to fill missing data with 91.9% accuracy
+- **Machine Learning**: Used K-Nearest Neighbours to fill the 2.2% of half-hours with no regional data. Tested on hidden values, the average miss is 38 g/kWh, 24% of the average true value
 - **Correlation Analysis**: Identified gas generation as the number 1 factor driving carbon intensity
 - **Time Series Analysis**: Revealed daily, weekly, and seasonal patterns
 - **Geographic Analysis**: Mapped regional differences across 14 UK areas
@@ -155,7 +155,7 @@ I asked three key scientific questions and tested them with between **7 and 15 y
 **Quality Assurance Process**
 - Automated validation checks ensuring data accuracy
 - Cross-referenced multiple data sources for verification
-- Statistical quality scores averaging 91.9% across all regions
+- Filled values tested against known ones ([scripts/check_imputation.py](scripts/check_imputation.py))
 - Version controlled development tracking every change
 
 ### **Analytics Pipeline**
@@ -166,7 +166,7 @@ Raw NESO data → Automated download → Quality validation
 
 **Step 2: Intelligent Processing**
 ```
-Missing data → Machine learning imputation → 91.9% accuracy
+Missing data → K-Nearest Neighbours → filled values, with an average miss of 38 g/kWh
 Time formatting → Standardised UTC timestamps → Perfect continuity
 Regional mapping → Geographic categorisation → 14 UK regions
 ```
@@ -259,15 +259,15 @@ results = dataframe.groupby('region').agg({
 
 ### **Machine Learning Implementation**
 **K-Nearest Neighbours (KNN) for Missing Data**
-- **Problem**: 1.1% of regional data was missing
+- **Problem**: 2.2% of half-hours had no regional data
 - **Solution**: Used similar time periods to predict missing values
-- **Validation**: Achieved 91.9% accuracy compared to known values
+- **Validation**: Hid known values in gaps like the real ones and filled them back in. The average miss is 38 g/kWh, 24% of the average true value, and 28% of filled values land within 10% of the truth. This README used to say “91.9% accuracy”. That number compared two averages, and filling every gap with the overall average would have scored 100%
 - **Why KNN**: Preserves temporal and spatial patterns in the data
 
 **Feature Selection Process**
 - Tested 15+ variables to predict carbon intensity
 - Selected gas, wind, nuclear, and solar generation as most predictive
-- Cross-validation ensured our model generalises to new data
+- Tested on hidden values over five rounds: `python3 scripts/check_imputation.py`
 
 ## Problem-Solving Approach
 
@@ -276,8 +276,8 @@ results = dataframe.groupby('region').agg({
 - **Problem**: Government data had small gaps
 - **Approach**: Researched multiple imputation methods
 - **Solution**: KNN algorithm using generation mix patterns
-- **Result**: 99%+ complete dataset with validated accuracy
-- **Alternative considered**: Simple interpolation (rejected as less accurate)
+- **Result**: 99%+ complete dataset, with 2.2% of half-hours estimated
+- **Alternative considered**: Simple interpolation (rejected: an average miss of 54 g/kWh in the same test)
 
 **Challenge 2: Scale & Performance**
 - **Problem**: 15+ years of data is massive (2GB+)
@@ -483,7 +483,7 @@ Project Structure
 ## Project Success & Impact Measurement
 
 ### **Technical Success Metrics**
-- **Data Quality**: 99% complete dataset with 91.9% imputation accuracy
+- **Data Quality**: 99% complete dataset; filled values miss by 38 g/kWh on average
 - **Statistical Rigour**: All hypotheses tested with p<0.001 significance
 - **Performance**: Analysis runs efficiently on standard hardware
 - **Usability**: Dashboard requires no technical knowledge to use
