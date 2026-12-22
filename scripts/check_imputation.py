@@ -3,7 +3,8 @@
 
 Notebook 04 fills 2,716 half-hours that have no regional carbon intensity, using K-Nearest Neighbours on the national
 generation mix. This takes the real gaps, moves them to random places where the answer is known, and fills those with
-the notebook's method and with simpler ones. Five rounds, fixed seed, about ten seconds.
+the notebook's method and with simpler ones. 100 rounds with a fixed seed, about a minute. It needs that many because one
+round's average miss varies by about 3 g/kWh, and in some regions by as much as 12.
 
   python3 scripts/check_imputation.py
 """
@@ -18,7 +19,7 @@ REGIONS = ["North Scotland", "South Scotland", "North West England", "North East
            "South West England", "South England", "London", "South East England"]
 FEATURES = ["GENERATION", "CARBON_INTENSITY", "GAS", "COAL", "NUCLEAR", "WIND", "HYDRO", "IMPORTS", "BIOMASS", "SOLAR",
             "FOSSIL", "LOW_CARBON", "ZERO_CARBON", "RENEWABLE"]  # the notebook's list
-ROUNDS = 5
+ROUNDS = 100
 
 
 def load():
@@ -70,18 +71,35 @@ def main():
     known = np.flatnonzero(~missing)
     lengths = gap_lengths(missing)
     print(f"{missing.sum():,} of {len(y):,} half-hours have no regional data ({missing.mean():.1%}), in {len(lengths)} gaps\n")
-    rng, results = np.random.default_rng(7), []
+    methods = {"K-Nearest Neighbours, as in notebook 04": knn, "straight line across the gap": straight_line,
+               "the overall average, every time": overall_average}
+    rng, truths = np.random.default_rng(7), []
+    misses, close, scores = ({name: [] for name in methods} for _ in range(3))
     for _ in range(ROUNDS):
         hidden = hide(missing, lengths, rng)
         truth, train = y[hidden], np.setdiff1d(known, hidden)  # no method sees the hidden values
-        for name, method in (("K-Nearest Neighbours, as in notebook 04", knn), ("straight line across the gap", straight_line),
-                             ("the overall average, every time", overall_average)):
+        truths.append(truth.mean(axis=0))
+        for name, method in methods.items():
             filled = method(x, y, hidden, train)
             error = np.abs(filled - truth)
-            score = 100 - 100 * np.abs(filled.mean(axis=0) / y[train].mean(axis=0) - 1)  # notebook 04's "quality score"
-            results.append((name, error.mean(), 100 * error.sum() / truth.sum(), 100 * (error <= 0.1 * truth).mean(), score.mean()))
-    table = pd.DataFrame(results, columns=["method", "average miss, g/kWh", "as % of average truth", "within 10% of truth, %", "notebook 04's score"])
-    print(table.groupby("method", sort=False).mean().round(1).to_string())
+            misses[name].append(error.mean(axis=0))
+            close[name].append(100 * (error <= 0.1 * truth).mean())  # a true zero (3% of values) needs exactly zero
+            scores[name].append(100 - 100 * np.abs(filled.mean(axis=0) / y[train].mean(axis=0) - 1))  # notebook 04's "quality score"
+
+    true = np.mean(truths, axis=0)  # by region, like each method's misses
+    miss = {name: np.mean(m, axis=0) for name, m in misses.items()}
+    print(pd.DataFrame({
+        "average miss, g/kWh": {name: m.mean() for name, m in miss.items()},
+        "as % of average truth": {name: 100 * m.mean() / true.mean() for name, m in miss.items()},
+        "within 10% of truth, %": {name: np.mean(c) for name, c in close.items()},
+        "notebook 04's score": {name: np.mean(s) for name, s in scores.items()},
+    }).round(1).to_string())
+
+    neighbours, line = miss["K-Nearest Neighbours, as in notebook 04"], miss["straight line across the gap"]
+    print("\nK-Nearest Neighbours by region\n" + pd.DataFrame({
+        "average truth, g/kWh": true, "average miss, g/kWh": neighbours, "as % of average truth": 100 * neighbours / true,
+        "straight line's miss, g/kWh": line,
+    }, index=REGIONS).sort_values("as % of average truth").round(1).to_string())
 
 
 if __name__ == "__main__":
