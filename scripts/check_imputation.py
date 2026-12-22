@@ -49,20 +49,19 @@ def hide(missing, lengths, rng):
     return np.sort(hidden)
 
 
-def knn(x, y, hidden, known):
-    train = np.setdiff1d(known, hidden)
+def knn(x, y, hidden, train):
     nearest = NearestNeighbors(n_neighbors=3).fit(x[train]).kneighbors(x[hidden], return_distance=False)
     return y[train][nearest].mean(axis=1)
 
 
-def straight_line(x, y, hidden, known):
+def straight_line(x, y, hidden, train):
     y = y.copy()
     y[hidden] = np.nan
     return pd.DataFrame(y).interpolate(limit_direction="both").to_numpy()[hidden]
 
 
-def overall_average(x, y, hidden, known):
-    return np.tile(np.nanmean(y, axis=0), (len(hidden), 1))
+def overall_average(x, y, hidden, train):
+    return np.tile(y[train].mean(axis=0), (len(hidden), 1))
 
 
 def main():
@@ -74,14 +73,14 @@ def main():
     rng, results = np.random.default_rng(7), []
     for _ in range(ROUNDS):
         hidden = hide(missing, lengths, rng)
-        truth = y[hidden]
+        truth, train = y[hidden], np.setdiff1d(known, hidden)  # no method sees the hidden values
         for name, method in (("K-Nearest Neighbours, as in notebook 04", knn), ("straight line across the gap", straight_line),
                              ("the overall average, every time", overall_average)):
-            filled = method(x, y, hidden, known)
+            filled = method(x, y, hidden, train)
             error = np.abs(filled - truth)
-            score = 100 - 100 * np.abs(filled.mean(axis=0) / np.nanmean(y, axis=0) - 1)  # notebook 04's "quality score"
+            score = 100 - 100 * np.abs(filled.mean(axis=0) / y[train].mean(axis=0) - 1)  # notebook 04's "quality score"
             results.append((name, error.mean(), 100 * error.sum() / truth.sum(), 100 * (error <= 0.1 * truth).mean(), score.mean()))
-    table = pd.DataFrame(results, columns=["method", "out by, g/kWh", "out by, %", "within 10%, %", "notebook 04's score"])
+    table = pd.DataFrame(results, columns=["method", "average miss, g/kWh", "as % of average truth", "within 10% of truth, %", "notebook 04's score"])
     print(table.groupby("method", sort=False).mean().round(1).to_string())
 
 

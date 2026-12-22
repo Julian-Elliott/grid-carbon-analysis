@@ -129,7 +129,7 @@ I asked three key scientific questions and tested them with between **7 and 15 y
 3. **"Are patterns consistent across seasons?"** VALIDATED: 89% correlation between seasons means reliable guidance
 
 **Advanced Data Science**
-- **Machine Learning**: Used K-Nearest Neighbours to fill the 2.2% of half-hours with no regional data. Tested on hidden values, a filled value is out by 24% on average
+- **Machine Learning**: Used K-Nearest Neighbours to fill the 2.2% of half-hours with no regional data. Tested on hidden values, the average miss is 38 g/kWh, 24% of the average true value
 - **Correlation Analysis**: Identified gas generation as the number 1 factor driving carbon intensity
 - **Time Series Analysis**: Revealed daily, weekly, and seasonal patterns
 - **Geographic Analysis**: Mapped regional differences across 14 UK areas
@@ -166,7 +166,7 @@ Raw NESO data → Automated download → Quality validation
 
 **Step 2: Intelligent Processing**
 ```
-Missing data → K-Nearest Neighbours → filled values, out by 24% on average
+Missing data → K-Nearest Neighbours → filled values, with an average miss of 38 g/kWh
 Time formatting → Standardised UTC timestamps → Perfect continuity
 Regional mapping → Geographic categorisation → 14 UK regions
 ```
@@ -261,7 +261,7 @@ results = dataframe.groupby('region').agg({
 **K-Nearest Neighbours (KNN) for Missing Data**
 - **Problem**: 2.2% of half-hours had no regional data
 - **Solution**: Used similar time periods to predict missing values
-- **Validation**: Hid known values in gaps like the real ones and filled them back in. A filled value is out by 38 g/kWh on average, 24% of the true value. This README used to say “91.9% accuracy”. That number compared two averages, and filling every gap with the overall average would have scored 100%
+- **Validation**: Hid known values in gaps like the real ones and filled them back in. The average miss is 38 g/kWh, 24% of the average true value, and 28% of filled values land within 10% of the truth. This README used to say “91.9% accuracy”. That number compared two averages, and filling every gap with the overall average would have scored 100%
 - **Why KNN**: Preserves temporal and spatial patterns in the data
 
 **Feature Selection Process**
@@ -277,7 +277,7 @@ results = dataframe.groupby('region').agg({
 - **Approach**: Researched multiple imputation methods
 - **Solution**: KNN algorithm using generation mix patterns
 - **Result**: 99%+ complete dataset, with 2.2% of half-hours estimated
-- **Alternative considered**: Simple interpolation (rejected: out by 35% in the same test)
+- **Alternative considered**: Simple interpolation (rejected: an average miss of 54 g/kWh in the same test)
 
 **Challenge 2: Scale & Performance**
 - **Problem**: 15+ years of data is massive (2GB+)
@@ -483,7 +483,7 @@ Project Structure
 ## Project Success & Impact Measurement
 
 ### **Technical Success Metrics**
-- **Data Quality**: 99% complete dataset; filled values are out by 24% on average
+- **Data Quality**: 99% complete dataset; filled values miss by 38 g/kWh on average
 - **Statistical Rigour**: All hypotheses tested with p<0.001 significance
 - **Performance**: Analysis runs efficiently on standard hardware
 - **Usability**: Dashboard requires no technical knowledge to use
