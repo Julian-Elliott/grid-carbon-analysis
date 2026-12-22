@@ -129,7 +129,7 @@ I asked three key scientific questions and tested them with between **7 and 15 y
 3. **"Are patterns consistent across seasons?"** VALIDATED: 89% correlation between seasons means reliable guidance
 
 **Advanced Data Science**
-- **Machine Learning**: Used K-Nearest Neighbours to fill the 2.2% of half-hours with no regional data. Tested on hidden values, the average miss is 38 g/kWh, 24% of the average true value
+- **Machine Learning**: Used K-Nearest Neighbours to fill the 2.2% of half-hours with no regional data. Tested on hidden values, the average miss is 38 g/kWh, 24% of the average true value. By region it runs from 13% in South Wales to 81% in North Scotland
 - **Correlation Analysis**: Identified gas generation as the number 1 factor driving carbon intensity
 - **Time Series Analysis**: Revealed daily, weekly, and seasonal patterns
 - **Geographic Analysis**: Mapped regional differences across 14 UK areas
@@ -264,10 +264,33 @@ results = dataframe.groupby('region').agg({
 - **Validation**: Hid known values in gaps like the real ones and filled them back in. The average miss is 38 g/kWh, 24% of the average true value, and 28% of filled values land within 10% of the truth. This README used to say “91.9% accuracy”. That number compared two averages, and filling every gap with the overall average would have scored 100%
 - **Why KNN**: Preserves temporal and spatial patterns in the data
 
+**Accuracy by Region**
+
+How far a filled value misses depends on the region. As a share of the true value it's worst where power is cleanest, so treat filled values for Scotland and North East England as rough. Filling the gap with a straight line does slightly better in North East England and worse everywhere else.
+
+| Region | Average true value, g/kWh | Average miss, g/kWh | Miss as a share of the true value |
+| --- | ---: | ---: | ---: |
+| South England | 229 | 29 | 13% |
+| South Wales | 298 | 40 | 13% |
+| East Midlands | 276 | 38 | 14% |
+| Yorkshire | 202 | 32 | 16% |
+| West Midlands | 167 | 35 | 21% |
+| London | 168 | 39 | 23% |
+| South East England | 178 | 42 | 23% |
+| East England | 147 | 42 | 29% |
+| South West England | 204 | 65 | 32% |
+| North West England | 63 | 23 | 36% |
+| North Wales and Merseyside | 125 | 50 | 40% |
+| North East England | 38 | 23 | 61% |
+| South Scotland | 37 | 22 | 61% |
+| North Scotland | 65 | 53 | 81% |
+
+These come from `python3 scripts/check_imputation.py`.
+
 **Feature Selection Process**
 - Tested 15+ variables to predict carbon intensity
 - Selected gas, wind, nuclear, and solar generation as most predictive
-- Tested on hidden values over five rounds: `python3 scripts/check_imputation.py`
+- Tested on hidden values over 100 rounds: `python3 scripts/check_imputation.py`
 
 ## Problem-Solving Approach
 
@@ -277,7 +300,7 @@ results = dataframe.groupby('region').agg({
 - **Approach**: Researched multiple imputation methods
 - **Solution**: KNN algorithm using generation mix patterns
 - **Result**: 99%+ complete dataset, with 2.2% of half-hours estimated
-- **Alternative considered**: Simple interpolation (rejected: an average miss of 54 g/kWh in the same test)
+- **Alternative considered**: Simple interpolation (rejected: an average miss of 57 g/kWh in the same test)
 
 **Challenge 2: Scale & Performance**
 - **Problem**: 15+ years of data is massive (2GB+)
